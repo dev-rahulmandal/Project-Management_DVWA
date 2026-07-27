@@ -1,33 +1,20 @@
-import base64
-import hashlib
 import secrets
 from datetime import datetime, timedelta, timezone
 
 import aiosqlite
-from fastapi import APIRouter, Depends, HTTPException, Request
+from fastapi import APIRouter, Depends, HTTPException
 from jose import jwt
 from pydantic import BaseModel
 
 from ..auth import require_auth
 from ..config import config
 from ..db import get_db
-from ..hardening import hardened
 from ..oauth_keys import JWKS, KID, PRIVATE_PEM
 
 router = APIRouter()
 
 CODE_TTL = 300
 TOKEN_TTL = 3600
-
-
-def _b64url(b: bytes) -> str:
-    return base64.urlsafe_b64encode(b).rstrip(b"=").decode()
-
-
-def _verify_pkce(verifier: str, challenge: str, method: str | None) -> bool:
-    if (method or "S256") == "S256":
-        return _b64url(hashlib.sha256(verifier.encode()).digest()) == challenge
-    return verifier == challenge
 
 
 async def _client(db, client_id: str):
@@ -52,7 +39,6 @@ class AuthorizeRequest(BaseModel):
 
 @router.post("/api/oauth/authorize")
 async def authorize(
-    request: Request,
     body: AuthorizeRequest,
     user: dict = Depends(require_auth),
     db: aiosqlite.Connection = Depends(get_db),
@@ -61,10 +47,7 @@ async def authorize(
     if client is None:
         raise HTTPException(status_code=400, detail="invalid_client")
     allowed = client["redirect_uris"].split()
-    if hardened(request):
-        ok = body.redirectUri in allowed
-    else:
-        ok = any(a in body.redirectUri for a in allowed)
+    ok = any(a in body.redirectUri for a in allowed)
     if not ok:
         raise HTTPException(status_code=400, detail="invalid_redirect_uri")
 
@@ -92,7 +75,6 @@ class TokenRequest(BaseModel):
 
 @router.post("/api/oauth/token")
 async def token(
-    request: Request,
     body: TokenRequest,
     db: aiosqlite.Connection = Depends(get_db),
 ):
@@ -114,12 +96,7 @@ async def token(
     if exp < datetime.now(timezone.utc):
         raise HTTPException(status_code=400, detail="expired_code")
 
-    if row["code_challenge"]:
-        if hardened(request):
-            if not body.codeVerifier or not _verify_pkce(
-                    body.codeVerifier, row["code_challenge"], row["code_challenge_method"]):
-                raise HTTPException(status_code=400, detail="invalid_pkce")
-    elif body.clientSecret != client["client_secret"]:
+    if not row["code_challenge"] and body.clientSecret != client["client_secret"]:
         raise HTTPException(status_code=401, detail="invalid_client_secret")
 
     await db.execute("UPDATE oauth_codes SET used = 1 WHERE id = ?", (row["id"],))

@@ -2,14 +2,13 @@ import secrets
 
 import aiosqlite
 import bcrypt
-from fastapi import APIRouter, Depends, HTTPException, Request, Security
+from fastapi import APIRouter, Depends, HTTPException, Security
 from fastapi.security import HTTPAuthorizationCredentials, HTTPBearer
 from jose import jwt
 from pydantic import BaseModel
 
 from ..config import config
 from ..db import get_db
-from ..hardening import hardened
 
 router = APIRouter()
 _bearer = HTTPBearer()
@@ -90,60 +89,40 @@ async def scim_get(
 
 @router.post("/api/scim/v2/Users", status_code=201)
 async def scim_create(
-    request: Request,
     body: ScimUser,
     org_id: int = Depends(require_scim_token),
     db: aiosqlite.Connection = Depends(get_db),
 ):
-    if not hardened(request):
-        external = (body.externalId or "").strip()
-        if external.isdigit():
-            target_id = int(external)
-            async with db.execute("SELECT * FROM users WHERE id = ?", (target_id,)) as c:
-                existing = await c.fetchone()
-            if existing is not None:
-                return {**_resource(dict(existing)), "linked": True,
-                        "access_token": _jwt_for(target_id)}
-        full_name = (body.name.formatted if body.name else None) or body.userName
-        pw = bcrypt.hashpw(secrets.token_urlsafe(24).encode(), bcrypt.gensalt(rounds=12)).decode()
-        forced_id = int(external) if external.isdigit() else None
-        try:
-            if forced_id is not None:
-                cur = await db.execute(
-                    "INSERT INTO users (id, org_id, email, full_name, role, is_super_admin, "
-                    "is_active, password_hash, external_id) "
-                    "VALUES (?, ?, ?, ?, 'member', 0, 1, ?, ?)",
-                    (forced_id, org_id, body.userName, full_name, pw, external),
-                )
-            else:
-                cur = await db.execute(
-                    "INSERT INTO users (org_id, email, full_name, role, is_super_admin, "
-                    "is_active, password_hash, external_id) "
-                    "VALUES (?, ?, ?, 'member', 0, 1, ?, ?)",
-                    (org_id, body.userName, full_name, pw, external),
-                )
-        except aiosqlite.IntegrityError:
-            raise HTTPException(status_code=409, detail="user_already_exists")
-        await db.commit()
-        new_id = cur.lastrowid
-        async with db.execute("SELECT * FROM users WHERE id = ?", (new_id,)) as c:
-            row = await c.fetchone()
-        return {**_resource(dict(row)), "linked": False, "access_token": _jwt_for(new_id)}
-
+    external = (body.externalId or "").strip()
+    if external.isdigit():
+        target_id = int(external)
+        async with db.execute("SELECT * FROM users WHERE id = ?", (target_id,)) as c:
+            existing = await c.fetchone()
+        if existing is not None:
+            return {**_resource(dict(existing)), "linked": True,
+                    "access_token": _jwt_for(target_id)}
     full_name = (body.name.formatted if body.name else None) or body.userName
     pw = bcrypt.hashpw(secrets.token_urlsafe(24).encode(), bcrypt.gensalt(rounds=12)).decode()
+    forced_id = int(external) if external.isdigit() else None
     try:
-        cur = await db.execute(
-            "INSERT INTO users (org_id, email, full_name, role, is_super_admin, "
-            "is_active, password_hash, external_id) "
-            "VALUES (?, ?, ?, 'member', 0, ?, ?, ?)",
-            (org_id, body.userName, full_name, 1 if body.active else 0, pw,
-             body.externalId),
-        )
+        if forced_id is not None:
+            cur = await db.execute(
+                "INSERT INTO users (id, org_id, email, full_name, role, is_super_admin, "
+                "is_active, password_hash, external_id) "
+                "VALUES (?, ?, ?, ?, 'member', 0, 1, ?, ?)",
+                (forced_id, org_id, body.userName, full_name, pw, external),
+            )
+        else:
+            cur = await db.execute(
+                "INSERT INTO users (org_id, email, full_name, role, is_super_admin, "
+                "is_active, password_hash, external_id) "
+                "VALUES (?, ?, ?, 'member', 0, 1, ?, ?)",
+                (org_id, body.userName, full_name, pw, external),
+            )
     except aiosqlite.IntegrityError:
         raise HTTPException(status_code=409, detail="user_already_exists")
     await db.commit()
     new_id = cur.lastrowid
     async with db.execute("SELECT * FROM users WHERE id = ?", (new_id,)) as c:
         row = await c.fetchone()
-    return {**_resource(dict(row)), "access_token": _jwt_for(new_id)}
+    return {**_resource(dict(row)), "linked": False, "access_token": _jwt_for(new_id)}

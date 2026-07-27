@@ -13,44 +13,44 @@ from .routes.org import router as org_router
 from .routes.attachments import router as attachments_router
 from .routes.billing import router as billing_router
 from .routes.oauth import router as oauth_router
-from .routes.vulns.oauth_vulns import router as oauth_vulns_router
-from .routes.vulns.billing_logic import router as billing_logic_router
-from .routes.vulns.seat_bypass import router as seat_bypass_router
+from .routes.oauth_clients import router as oauth_clients_router
+from .routes.orders import router as orders_router
+from .routes.bulk_invites import router as bulk_invites_router
 from .routes.keys import router as keys_router
 from .routes.scim import router as scim_router
-from .routes.vulns.shadow_integrations import router as shadow_integrations_router
+from .routes.integrations import router as integrations_router
 from .routes.webhooks import router as webhooks_router
 from .routes.realtime import router as realtime_router
 from .routes.dashboard import router as dashboard_router
 from .routes.collab import router as collab_router
 from .routes.reporting import router as reporting_router
-from .routes.decoy_cards import router as decoy_cards_router
-from .routes.decoy_readme import router as decoy_readme_router
-from .routes.decoy_avatar import router as decoy_avatar_router
-from .routes.decoy_prefs import router as decoy_prefs_router
-from .routes.decoy_directory import router as decoy_directory_router
-from .routes.decoy_redirect import router as decoy_redirect_router
-from .routes.decoy_token_verify import router as decoy_token_verify_router
-from .routes.decoy_rewards import router as decoy_rewards_router
+from .routes.comments import router as comments_router
+from .routes.project_readme import router as project_readme_router
+from .routes.avatars import router as avatars_router
+from .routes.preferences import router as preferences_router
+from .routes.directory import router as directory_router
+from .routes.links import router as links_router
+from .routes.token_verify import router as token_verify_router
+from .routes.rewards import router as rewards_router
 from .routes.admin import router as admin_router
-from .routes.vulns.bola import router as bola_router
-from .routes.vulns.mass_assignment import router as mass_assignment_router
-from .routes.vulns.bfla import router as bfla_router
-from .routes.vulns.ssrf import router as ssrf_router
-from .routes.vulns.sqli import router as sqli_router
-from .routes.vulns.excess_data import router as excess_data_router
-from .routes.vulns.open_redirect import router as open_redirect_router
-from .routes.vulns.auth_jwt_alg import router as auth_jwt_alg_router
-from .routes.vulns.weak_token import router as weak_token_router
-from .routes.vulns.race import router as race_router
-from .routes.vulns.ssti import router as ssti_router
-from .routes.vulns.deserialize import router as deserialize_router
-from .routes.vulns.misconfig import router as misconfig_router
-from .routes.vulns.resource import router as resource_router
-from .routes.vulns.cmdi import router as cmdi_router
-from .routes.vulns.pathtraversal import router as pathtraversal_router
-from .routes.vulns.cors import router as cors_router
-from .routes.vulns.bruteforce import router as bruteforce_router
+from .routes.project_detail import router as project_detail_router
+from .routes.profile import router as profile_router
+from .routes.audit import router as audit_router
+from .routes.link_preview import router as link_preview_router
+from .routes.search import router as search_router
+from .routes.user_detail import router as user_detail_router
+from .routes.auth_continue import router as auth_continue_router
+from .routes.profile_v1 import router as profile_v1_router
+from .routes.password_reset import router as password_reset_router
+from .routes.coupons import router as coupons_router
+from .routes.notifications import router as notifications_router
+from .routes.preferences_import import router as preferences_import_router
+from .routes.debug import router as debug_router
+from .routes.events import router as events_router
+from .routes.diagnostics import router as diagnostics_router
+from .routes.downloads import router as downloads_router
+from .routes.widget import router as widget_router
+from .routes.login_attempt import router as login_attempt_router
 from .routes.graphql_api import router as graphql_router
 
 
@@ -67,7 +67,7 @@ def _print_startup_banner() -> None:
     web_url = config.WEB_ORIGINS[0] if config.WEB_ORIGINS else "http://localhost:8082"
     api_url = "http://localhost:%d" % config.PORT
     print(
-        render_banner(config.VF_LAB, config.VF_HARDENED, runtime, web_url, api_url, stop),
+        render_banner(runtime, web_url, api_url, stop),
         flush=True,
     )
 
@@ -87,9 +87,9 @@ app = FastAPI(
         "obtain a token from the web app's session-to-token exchange."
     ),
     lifespan=lifespan,
-    docs_url="/docs" if config.VF_LAB else None,
-    redoc_url="/redoc" if config.VF_LAB else None,
-    openapi_url="/openapi.json" if config.VF_LAB else None,
+    docs_url=None,
+    redoc_url=None,
+    openapi_url=None,
 )
 
 app.add_middleware(
@@ -115,42 +115,42 @@ app.include_router(org_router)
 app.include_router(attachments_router)
 app.include_router(billing_router)
 app.include_router(oauth_router)
-app.include_router(oauth_vulns_router)
-app.include_router(billing_logic_router)
-app.include_router(seat_bypass_router)
+app.include_router(oauth_clients_router)
+app.include_router(orders_router)
+app.include_router(bulk_invites_router)
 app.include_router(keys_router)
 app.include_router(scim_router)
-app.include_router(shadow_integrations_router)
+app.include_router(integrations_router)
 app.include_router(webhooks_router)
 app.include_router(realtime_router)
 app.include_router(dashboard_router)
 app.include_router(collab_router)
 app.include_router(reporting_router)
-app.include_router(decoy_cards_router)
-app.include_router(decoy_readme_router)
-app.include_router(decoy_avatar_router)
-app.include_router(decoy_prefs_router)
-app.include_router(decoy_directory_router)
-app.include_router(decoy_redirect_router)
-app.include_router(decoy_token_verify_router)
-app.include_router(decoy_rewards_router)
+app.include_router(comments_router)
+app.include_router(project_readme_router)
+app.include_router(avatars_router)
+app.include_router(preferences_router)
+app.include_router(directory_router)
+app.include_router(links_router)
+app.include_router(token_verify_router)
+app.include_router(rewards_router)
 app.include_router(admin_router)
-app.include_router(sqli_router)
-app.include_router(bola_router)
-app.include_router(mass_assignment_router)
-app.include_router(bfla_router)
-app.include_router(ssrf_router)
-app.include_router(excess_data_router)
-app.include_router(open_redirect_router)
-app.include_router(auth_jwt_alg_router)
-app.include_router(weak_token_router)
-app.include_router(race_router)
-app.include_router(ssti_router)
-app.include_router(deserialize_router)
-app.include_router(misconfig_router)
-app.include_router(resource_router)
-app.include_router(cmdi_router)
-app.include_router(pathtraversal_router)
-app.include_router(cors_router)
-app.include_router(bruteforce_router)
+app.include_router(search_router)
+app.include_router(project_detail_router)
+app.include_router(profile_router)
+app.include_router(audit_router)
+app.include_router(link_preview_router)
+app.include_router(user_detail_router)
+app.include_router(auth_continue_router)
+app.include_router(profile_v1_router)
+app.include_router(password_reset_router)
+app.include_router(coupons_router)
+app.include_router(notifications_router)
+app.include_router(preferences_import_router)
+app.include_router(debug_router)
+app.include_router(events_router)
+app.include_router(diagnostics_router)
+app.include_router(downloads_router)
+app.include_router(widget_router)
+app.include_router(login_attempt_router)
 app.include_router(graphql_router)

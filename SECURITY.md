@@ -17,7 +17,6 @@ Defects in the scaffolding around the intentional bugs - the parts meant to be c
 
 - The **launcher or setup** is broken (`run.py`, `docker compose up`, dependency install, seeding).
 - The app **crashes or errors in a way that is clearly not one of the intended vulnerabilities**.
-- A **real, non-intentional security flaw in the non-vulnerable chassis**.
 - **Documentation that is wrong or misleading** (README / quickstart / this file).
 
 ### How to report

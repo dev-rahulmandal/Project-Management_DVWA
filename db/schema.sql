@@ -23,7 +23,7 @@ CREATE TABLE users (
   is_super_admin  INTEGER NOT NULL DEFAULT 0,       -- 0=false 1=true
   is_active       INTEGER NOT NULL DEFAULT 1,       -- 0=deactivated (cannot sign in)
   password_hash   TEXT NOT NULL,
-  internal_notes  TEXT,                             -- intentional BOPLA over-exposure target
+  internal_notes  TEXT,
   external_id     TEXT,                             -- SCIM externalId (opaque IdP label)
   created_at      TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP
 );
@@ -44,7 +44,7 @@ CREATE TABLE tasks (
   project_id   INTEGER NOT NULL REFERENCES projects(id),
   org_id       INTEGER NOT NULL REFERENCES organizations(id),
   title        TEXT NOT NULL,
-  body         TEXT,                                -- intentional stored-XSS target
+  body         TEXT,
   assignee_id  INTEGER REFERENCES users(id),
   status       TEXT NOT NULL DEFAULT 'open',        -- 'open' | 'in_progress' | 'done'
   priority     TEXT NOT NULL DEFAULT 'medium',      -- 'low' | 'medium' | 'high'
@@ -84,8 +84,8 @@ CREATE TABLE audit_logs (
   created_at     TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP
 );
 
--- Promo coupons: single-use redeem (TOCTOU race surface: API-RACE-001) and a
--- percentage discount used by billing checkout.
+-- Promo coupons: single-use redeem, and a percentage discount used by billing
+-- checkout.
 CREATE TABLE coupons (
   id              INTEGER PRIMARY KEY,
   code            TEXT NOT NULL UNIQUE,
@@ -186,9 +186,7 @@ CREATE TABLE webhook_deliveries (
 );
 
 -- ===========================================================================
--- Phase B "haystack" - legitimate product surface (correctly secured). These
--- exist to add realistic depth/volume so the vulnerable surface is buried;
--- they are NOT themselves catalogued vulns.
+-- Additional product tables that round out the workspace feature set.
 -- ===========================================================================
 
 -- Task labels / tags and their join table.

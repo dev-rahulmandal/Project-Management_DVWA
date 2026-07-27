@@ -34,7 +34,7 @@ INSERT INTO tasks (id, project_id, org_id, title, body, assignee_id, status, pri
   (5, 5, 2, 'Vendor security questionnaire', 'Draft by end of month.',       3, 'open',        'medium'),
   (6, 6, 2, 'Android wireframes', 'Share with design team first.',          4, 'open',        'low');
 
--- Audit log: admin-only history (surface for API-BFLA-001). Org-scoped.
+-- Audit log: admin-only history. Org-scoped.
 INSERT INTO audit_logs (org_id, user_id, action, resource_type, resource_id, ip) VALUES
   (1, 1, 'project.create',  'project', 1, '198.51.100.10'),
   (1, 1, 'user.invite',     'user',    2, '198.51.100.10'),

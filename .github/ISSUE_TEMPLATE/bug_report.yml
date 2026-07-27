@@ -1,0 +1,59 @@
+name: Bug report (harness / setup / docs)
+description: Report a problem with the scaffolding. NOT one of the intentional vulnerabilities.
+labels: ["bug"]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Prolane is **deliberately vulnerable**. Finding an exploitable flaw in the app is the
+        point; it is intentional and should **not** be reported here. See
+        [SECURITY.md](https://github.com/dev-rahulmandal/Project-Management_DVWA/blob/main/SECURITY.md).
+
+        Use this form only for problems with the non-vulnerable scaffolding: the launcher, Docker,
+        seeding, the docs, or a crash/error that is clearly not one of the intended vulnerabilities.
+  - type: checkboxes
+    id: not-a-vuln
+    attributes:
+      label: Confirm before filing
+      options:
+        - label: This is NOT one of the intentional vulnerabilities, and I am not posting an exploit or a solution walkthrough.
+          required: true
+        - label: I have read SECURITY.md and CONTRIBUTING.md.
+          required: true
+  - type: dropdown
+    id: area
+    attributes:
+      label: Area
+      options:
+        - Launcher (run.py)
+        - Docker / docker compose
+        - Dependency install / seeding
+        - Documentation (README / quickstart / docs)
+        - App crash or error (not an intended vuln)
+        - Other scaffolding / chassis
+    validations:
+      required: true
+  - type: textarea
+    id: what
+    attributes:
+      label: What happened
+      description: What you expected versus what you observed.
+    validations:
+      required: true
+  - type: textarea
+    id: repro
+    attributes:
+      label: Steps to reproduce
+      placeholder: |
+        1. ...
+        2. ...
+        3. ...
+    validations:
+      required: true
+  - type: textarea
+    id: env
+    attributes:
+      label: Environment
+      description: OS, Python and Node versions, and run.py vs Docker.
+    validations:
+      required: false

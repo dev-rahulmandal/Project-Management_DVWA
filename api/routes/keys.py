@@ -2,13 +2,12 @@ import hashlib
 import secrets
 
 import aiosqlite
-from fastapi import APIRouter, Depends, HTTPException, Request, Security
+from fastapi import APIRouter, Depends, HTTPException, Security
 from fastapi.security import HTTPAuthorizationCredentials, HTTPBearer
 from pydantic import BaseModel
 
 from ..auth import require_auth
 from ..db import get_db
-from ..hardening import hardened
 
 router = APIRouter()
 _bearer = HTTPBearer()
@@ -107,16 +106,12 @@ class ProjectBody(BaseModel):
 
 @router.post("/api/keys/projects", status_code=201)
 async def pat_create_project(
-    request: Request,
     body: ProjectBody,
     user: dict = Depends(require_pat),
     db: aiosqlite.Connection = Depends(get_db),
 ):
     scopes = user.get("scopes", [])
-    if hardened(request):
-        allowed = "projects:write" in scopes
-    else:
-        allowed = any(s.startswith("projects") for s in scopes)
+    allowed = any(s.startswith("projects") for s in scopes)
     if not allowed:
         raise HTTPException(status_code=403, detail="insufficient_scope")
     name = body.name.strip()

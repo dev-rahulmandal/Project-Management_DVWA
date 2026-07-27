@@ -5,7 +5,6 @@ from strawberry.fastapi import GraphQLRouter
 
 from ..auth import require_auth
 from ..db import get_db
-from ..hardening import hardened
 
 
 @strawberry.type
@@ -49,13 +48,6 @@ class Query:
     @strawberry.field
     async def user(self, info: strawberry.Info, id: int) -> User | None:
         db = info.context["db"]
-        caller = info.context["user"]
-        if hardened(info.context["request"]):
-            async with db.execute(
-                "SELECT * FROM users WHERE id = ? AND org_id = ?", (id, caller["org_id"])
-            ) as cur:
-                row = await cur.fetchone()
-            return _to_user(row, sensitive=False) if row else None
         async with db.execute("SELECT * FROM users WHERE id = ?", (id,)) as cur:
             row = await cur.fetchone()
         return _to_user(row, sensitive=True) if row else None

@@ -17,19 +17,11 @@ Project Management DVWA is a **deliberately vulnerable web application** and **v
 
 It ships as **two distinct origins on purpose**: a `web` origin (Next.js 14, App Router, TypeScript) on `http://localhost:8082` that issues an httpOnly session cookie, and an `api` origin (FastAPI, Python) on `http://localhost:8081` that authenticates with a Bearer JWT. The browser logs into `web`, then exchanges its session cookie for an `api` Bearer token - a cookie-to-Bearer bridge across two hosts, exactly the kind of surface a real IDOR, BOLA, SSRF, or JWT bug lives on.
 
-Every catalogued vulnerability is paired with a secured "twin" as a negative control. The catalog is maintained against a machine-readable ground-truth manifest - an answer key that also serves as a regression fixture for scanners and pentest automation - which is kept out of the public repo so it does not spoil the exercise.
+The catalog is maintained against a machine-readable ground-truth manifest that also serves as a regression fixture for scanners and pentest automation, and is kept out of the public repo so it does not spoil the exercise.
 
 ## Vulnerability coverage
 
-- **Access control:** BOLA/IDOR, broken function-level authorization (BFLA), mass assignment / BOPLA, excessive data exposure
-- **SSRF:** classic SSRF, SSRF to cloud metadata, and second-order SSRF via OAuth dynamic client registration
-- **Injection:** SQL injection (behind a signature WAF), server-side template injection (SSTI) to RCE, OS command injection, insecure deserialization, path traversal
-- **Auth & tokens:** JWT attacks (weak HMAC secret, `alg:none`, embedded JWK header), OAuth2/OIDC flaws (PKCE downgrade, loose `redirect_uri`), SCIM provisioning abuse, no-rate-limit brute force
-- **Integrations & logic:** webhook SSRF / replay / signature bypass, race conditions (TOCTOU), business-logic abuse (refund/coupon/seat limits)
-- **Client & web:** stored and DOM-based XSS, prototype pollution, secrets in the JS bundle, CORS misconfiguration, clickjacking, open redirect
-- **Realtime:** WebSocket BOLA/BFLA
-
-Plus scanner-baiting decoy endpoints and a two-face (lab vs challenge) build.
+The target covers the **OWASP API Security Top 10 (2023)** and **Web Top 10 (2021)** alongside current techniques - broken access control, SSRF, injection, authentication and JWT/OAuth weaknesses, business-logic and integration abuse, and client-side flaws - across a realistic multi-tenant surface. Locating, exploiting, and classifying them is the exercise; the specifics are intentionally left undocumented.
 
 ## Tech stack
 
@@ -50,7 +42,18 @@ On first run `run.py` installs the Python and web dependencies and seeds the loc
 - **api** (FastAPI) on http://localhost:8081
 - **web** (Next.js) on http://localhost:8082
 
-Open http://localhost:8082 and sign in with a seeded account below. Press Ctrl-C to stop both servers. `python run.py` runs the realistic default face; add `python run.py --lab` for the development/lab mode (the in-app secured comparisons and the API docs).
+Open http://localhost:8082 and sign in with a seeded account below. Press Ctrl-C to stop both servers.
+
+The launcher detects your host, runs preflight checks, installs what it safely can, and prints the exact per-host commands for anything it cannot (Node.js, system packages, folder permissions). It never runs `sudo` for you. Available modes:
+
+| Command | What it does |
+| --- | --- |
+| `python run.py` | Start both servers (installs deps and seeds on first run). |
+| `python run.py --reseed` | Delete the local database first, then start with fresh seed data. |
+| `python run.py --check` | Run host detection and preflight checks only, then exit (handy for diagnosing a setup). |
+| `python run.py --pentest` | Print the optional real-hostname (Burp-visible) setup steps for your host. |
+
+No Python or Node on the host? Use Docker instead: `docker compose up --build` (see below).
 
 ### Run with Docker
 
@@ -62,7 +65,7 @@ cd Project-Management_DVWA
 docker compose up --build
 ```
 
-Open http://localhost:8082, then press Ctrl-C to stop and run `docker compose down` to remove the containers. The SQLite database is seeded fresh inside the container on every run - it is intentionally ephemeral, so each `up` starts from a clean, deterministic answer key. Ports publish to `127.0.0.1` only.
+Open http://localhost:8082, then press Ctrl-C to stop and run `docker compose down` to remove the containers. The SQLite database is seeded fresh inside the container on every run - it is intentionally ephemeral, so each `up` starts from a clean, deterministic seed. Ports publish to `127.0.0.1` only.
 
 > On Debian/Kali the `docker.io` engine ships without Compose. If `docker compose` reports an unknown command, install the plugin per [Docker's install docs](https://docs.docker.com/compose/install/linux/) - the manual binary drop-in into `/usr/local/lib/docker/cli-plugins/` is the most reliable method.
 

@@ -42,12 +42,13 @@ venv/
 /uploads/
 /scoring/data/
 *.internal.md
-# Answer key + test harness - maintainer-only; withheld from the public repo
+# Ground-truth manifest + test harness - maintainer-only; withheld from the public repo
 /ground-truth/
 /tests/
 /tools/verify.py
 /tools/challenge_check.py
 /requirements-dev.txt
+/dev/
 
 # Pre-commit / git hooks (local tooling; never pushed)
 .pre-commit/

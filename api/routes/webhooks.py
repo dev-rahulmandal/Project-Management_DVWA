@@ -2,7 +2,6 @@ import hashlib
 import hmac
 import json
 import secrets
-from urllib.parse import urlparse
 
 import aiosqlite
 import httpx
@@ -12,8 +11,6 @@ from pydantic import BaseModel
 from ..auth import require_auth
 from ..config import config
 from ..db import get_db
-from ..hardening import hardened
-from .vulns.ssrf import _host_is_blocked
 
 router = APIRouter()
 
@@ -31,17 +28,6 @@ def inbound_sig_valid(body: bytes, signature: str | None) -> bool:
         return False
     expected = sign_body(config.WEBHOOK_INBOUND_SECRET, body)
     return hmac.compare_digest(signature, expected)
-
-
-async def record_delivery(db, delivery_id: str, org_id: int, event: str) -> bool:
-    try:
-        await db.execute(
-            "INSERT INTO webhook_deliveries (delivery_id, org_id, event) VALUES (?, ?, ?)",
-            (delivery_id, org_id, event),
-        )
-    except aiosqlite.IntegrityError:
-        return False
-    return True
 
 
 async def apply_billing_event(db, payload: dict) -> int:
@@ -133,18 +119,11 @@ async def delete_webhook(
 
 @router.post("/api/webhooks/{webhook_id}/test")
 async def test_webhook(
-    request: Request,
     webhook_id: int,
     user: dict = Depends(require_auth),
     db: aiosqlite.Connection = Depends(get_db),
 ):
     wh = await _get_owned(db, webhook_id, user["org_id"])
-    if hardened(request):
-        parsed = urlparse(wh["url"])
-        if parsed.scheme not in ("http", "https") or not parsed.hostname:
-            raise HTTPException(status_code=400, detail="invalid_url")
-        if _host_is_blocked(parsed.hostname):
-            raise HTTPException(status_code=400, detail="blocked_target")
     try:
         return await _deliver(wh["url"], wh["secret"], {"event": "ping", "webhookId": webhook_id})
     except httpx.HTTPError as exc:
@@ -158,27 +137,16 @@ async def inbound_billing(
 ):
     body = await request.body()
     sig = request.headers.get("X-VF-Signature")
-    secure = hardened(request)
 
-    if secure:
-        if not inbound_sig_valid(body, sig):
-            raise HTTPException(status_code=401, detail="invalid_signature")
-    else:
-        if sig and not inbound_sig_valid(body, sig):
-            raise HTTPException(status_code=401, detail="invalid_signature")
+    if sig and not inbound_sig_valid(body, sig):
+        raise HTTPException(status_code=401, detail="invalid_signature")
 
     try:
         payload = json.loads(body)
-        delivery_id = str(payload["id"])
         payload["orgId"] = int(payload["orgId"])
         payload["credits"] = int(payload.get("credits", 0))
     except (json.JSONDecodeError, KeyError, ValueError, TypeError):
         raise HTTPException(status_code=400, detail="bad_payload")
-
-    if secure:
-        if not await record_delivery(db, delivery_id, int(payload["orgId"]), payload.get("event", "")):
-            await db.commit()
-            raise HTTPException(status_code=409, detail="replay_detected")
 
     balance = await apply_billing_event(db, payload)
     return {"ok": True, "creditBalance": balance}

@@ -43,22 +43,14 @@ export async function middleware(request: NextRequest) {
     return res
   }
 
-  if (pathname.startsWith('/secure/') && process.env.VF_LAB !== '1') {
-    return new NextResponse(null, { status: 404 })
-  }
-
   if (
     pathname === '/' ||
     pathname.startsWith('/login') ||
     pathname.startsWith('/register') ||
     pathname.startsWith('/search') ||
-    pathname.startsWith('/secure/search') ||
     pathname.startsWith('/pricing') ||
-    pathname.startsWith('/secure/pricing') ||
     pathname.startsWith('/customize') ||
-    pathname.startsWith('/secure/customize') ||
     pathname.startsWith('/embed') ||
-    pathname.startsWith('/secure/embed') ||
     pathname.startsWith('/invite') ||
     pathname.startsWith('/api/auth')
   ) {

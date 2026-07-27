@@ -2,13 +2,12 @@ import secrets
 from datetime import datetime, timedelta, timezone
 
 import aiosqlite
-from fastapi import APIRouter, Depends, HTTPException, Request
+from fastapi import APIRouter, Depends, HTTPException
 from pydantic import BaseModel
 
 from ..auth import require_admin, require_auth
 from ..config import config
 from ..db import get_db
-from ..hardening import hardened
 from .billing import PLANS
 
 router = APIRouter()
@@ -75,7 +74,6 @@ class OrgUpdate(BaseModel):
 
 @router.patch("/api/org")
 async def update_org(
-    request: Request,
     body: OrgUpdate,
     user: dict = Depends(require_admin),
     db: aiosqlite.Connection = Depends(get_db),
@@ -89,16 +87,6 @@ async def update_org(
     if body.planTier is not None:
         if body.planTier not in ("starter", "pro", "enterprise"):
             raise HTTPException(status_code=400, detail="invalid_plan")
-        # API-BIZ-PLANUPGRADE-001: the vulnerable branch writes plan_tier directly
-        # (free self-upgrade). The hardened twin rejects any tier change here - plan
-        # changes must go through the billing order flow.
-        if hardened(request):
-            async with db.execute(
-                "SELECT plan_tier FROM organizations WHERE id = ?", (user["org_id"],)
-            ) as cur:
-                current = (await cur.fetchone())["plan_tier"]
-            if body.planTier != current:
-                raise HTTPException(status_code=403, detail="plan_change_requires_billing")
         updates["plan_tier"] = body.planTier
     if body.reportGroupBy is not None:
         updates["report_group_by"] = body.reportGroupBy

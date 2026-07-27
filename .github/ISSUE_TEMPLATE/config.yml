@@ -1,0 +1,8 @@
+blank_issues_enabled: false
+contact_links:
+  - name: Found a vulnerability in the app?
+    url: https://github.com/dev-rahulmandal/Project-Management_DVWA/blob/main/SECURITY.md
+    about: That is intentional by design. Please do NOT report it. Read the security policy first.
+  - name: Setup or usage question
+    url: https://github.com/dev-rahulmandal/Project-Management_DVWA/blob/main/docs/happy-path.md
+    about: Check the README quickstart and the happy-path guide before opening an issue.
