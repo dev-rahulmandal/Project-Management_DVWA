@@ -50,6 +50,9 @@ venv/
 /requirements-dev.txt
 /dev/
 
+# Local lab override (LAN/host-only exposure of the vulnerable target) - never pushed
+/docker-compose.override.yml
+
 # Pre-commit / git hooks (local tooling; never pushed)
 .pre-commit/
 .pre-commit-config.yaml

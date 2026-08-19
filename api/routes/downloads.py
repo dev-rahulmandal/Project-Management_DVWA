@@ -6,7 +6,7 @@ from ..auth import require_auth
 
 router = APIRouter()
 
-_BASE = Path(__file__).resolve().parents[3] / "db"
+_BASE = Path(__file__).resolve().parents[2] / "db"
 _MAX = 2000
 
 

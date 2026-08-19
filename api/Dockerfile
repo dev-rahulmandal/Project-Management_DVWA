@@ -28,6 +28,12 @@ EXPOSE 8081
 HEALTHCHECK --interval=10s --timeout=3s --start-period=20s --retries=5 \
   CMD python -c "import urllib.request as u; u.urlopen('http://127.0.0.1:8081/health', timeout=2)"
 
+# No volume is mounted for the db/uploads, so they normally live in the
+# container's own writable layer - but Compose does not always recreate the
+# container on a plain `up --build` (an unchanged layer can leave a stale
+# container running with a mutated db from prior exploitation). Wipe them on
+# every container START, not just on rebuild, so state always resets to the
+# deterministic seed regardless of Compose's recreate-or-reuse decision.
 # Binds 0.0.0.0 INSIDE the container only; compose publishes the port to the
 # host's loopback (127.0.0.1) so it is never reachable off the machine.
-CMD ["uvicorn", "api.main:app", "--host", "0.0.0.0", "--port", "8081"]
+CMD ["sh", "-c", "rm -f prolane.db prolane.db-wal prolane.db-shm && rm -rf uploads && exec uvicorn api.main:app --host 0.0.0.0 --port 8081"]

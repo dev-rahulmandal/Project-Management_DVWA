@@ -260,14 +260,14 @@ def pentest_steps(h: dict):
             "127.0.0.1  prolane.test api.prolane.test",
             "# 2. In web\\.env.local set:",
             "NEXT_PUBLIC_API_ORIGIN=%s" % api_host,
-            "# 3. Re-run:  python run.py    (browse http://prolane.test:8082 through your proxy)",
+            "# 3. Re-run this launcher    (browse http://prolane.test:8082 through your proxy)",
         ]
     return [
         "# 1. Map the hostnames to localhost (needs sudo):",
         'echo "127.0.0.1  prolane.test api.prolane.test" | sudo tee -a /etc/hosts',
         "# 2. In web/.env.local set:",
         "NEXT_PUBLIC_API_ORIGIN=%s" % api_host,
-        "# 3. Re-run:  python run.py    (browse http://prolane.test:8082 through your proxy)",
+        "# 3. Re-run this launcher    (browse http://prolane.test:8082 through your proxy)",
     ]
 
 
@@ -401,6 +401,20 @@ def _web_env_value(key: str):
                 if s.startswith(key + "=") and not s.startswith("#"):
                     return s.split("=", 1)[1].strip().strip('"').strip("'")
     return None
+
+
+def pentest_ready() -> bool:
+    """True when the real-hostname pentest setup is already in place: web/.env.local
+    points the browser at a non-localhost host that resolves (the hosts entry exists)."""
+    origin = _web_env_value("NEXT_PUBLIC_API_ORIGIN") or ""
+    host = origin.split("://", 1)[1].split("/")[0].split(":")[0] if "://" in origin else ""
+    if not host or host in ("localhost", "127.0.0.1", "::1"):
+        return False
+    try:
+        socket.gethostbyname(host)
+        return True
+    except OSError:
+        return False
 
 
 def check_browser_origin(h: dict) -> None:
@@ -548,11 +562,16 @@ def main() -> None:
     print_host(host)
 
     if args.pentest:
-        hdr("Optional: realistic (Burp-visible) pentest setup")
-        note("  Not done automatically. Run these on your host, then re-run python run.py:")
-        cmds(pentest_steps(host))
-        note("  See the 'realistic pentest setup' note in the README for details.")
-        return
+        if pentest_ready():
+            hdr("Pentest setup detected")
+            ok("the real-hostname setup is in place - starting Prolane")
+            # fall through to the normal launch below
+        else:
+            hdr("Optional: realistic (Burp-visible) pentest setup")
+            note("  Not done automatically. Run these on your host, then re-run this command:")
+            cmds(pentest_steps(host))
+            note("  See the 'realistic pentest setup' note in the README for details.")
+            return
 
     blockers = preflight(host)
     if blockers:

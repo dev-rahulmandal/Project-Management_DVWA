@@ -9,7 +9,6 @@ A modern, deliberately vulnerable, API-first web application for hands-on web an
 [![TypeScript](https://img.shields.io/badge/TypeScript-3178C6?logo=typescript&logoColor=white)](https://www.typescriptlang.org/)
 [![Status: in development](https://img.shields.io/badge/status-in%20development-orange.svg)](#)
 
-> **WARNING: This application is intentionally vulnerable.** It is for local, educational use only. Do NOT deploy it on the public internet, a shared network, or anywhere reachable by untrusted users. Every secret in this repo is fake.
 
 ## What is this?
 
@@ -67,7 +66,6 @@ docker compose up --build
 
 Open http://localhost:8082, then press Ctrl-C to stop and run `docker compose down` to remove the containers. The SQLite database is seeded fresh inside the container on every run - it is intentionally ephemeral, so each `up` starts from a clean, deterministic seed. Ports publish to `127.0.0.1` only.
 
-> On Debian/Kali the `docker.io` engine ships without Compose. If `docker compose` reports an unknown command, install the plugin per [Docker's install docs](https://docs.docker.com/compose/install/linux/) - the manual binary drop-in into `/usr/local/lib/docker/cli-plugins/` is the most reliable method.
 
 <details>
 <summary>Manual setup (without the launcher)</summary>
